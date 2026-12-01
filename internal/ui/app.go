@@ -3,12 +3,13 @@ package ui
 import (
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 )
 
 type Model struct {
 	width          int
 	height         int
-	keys           keyMap
+	currentTab     int
 	repositoryList list.Model
 }
 
@@ -26,9 +27,11 @@ func New() Model {
 		},
 	}
 
+	list := list.New(items, list.NewDefaultDelegate(), 0, 0)
+	list.SetShowTitle(false)
 	return Model{
-		keys:           defaultKeyMap(),
-		repositoryList: list.New(items, list.NewDefaultDelegate(), 0, 0),
+		currentTab:     0,
+		repositoryList: list,
 	}
 }
 
@@ -40,21 +43,36 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.width = msg.Width
 		m.height = msg.Height
 		m.repositoryList.SetWidth(m.width)
-		m.repositoryList.SetHeight(m.height)
+		m.repositoryList.SetHeight(m.height - 4)
 	case tea.KeyPressMsg:
 		switch msg.String() {
 		case "q", "ctrl+c":
 			return m, tea.Quit
+		case "tab":
+			m.currentTab = (m.currentTab + 1) % 2
 		}
 	}
 
 	var cmd tea.Cmd
-	m.repositoryList, cmd = m.repositoryList.Update(msg)
+	if m.currentTab == 0 {
+		m.repositoryList, cmd = m.repositoryList.Update(msg)
+	}
 	return m, cmd
 }
 
 func (m Model) View() tea.View {
-	v := tea.NewView(m.repositoryList.View())
+	var tabContent string
+	if m.currentTab == 0 {
+		tabContent = m.repositoryList.View()
+	} else {
+		tabContent = "Starred page"
+	}
+	v := tea.NewView(
+		lipgloss.JoinVertical(lipgloss.Top,
+			ViewHeader(m.width, m.currentTab),
+			tabContent,
+		),
+	)
 	v.AltScreen = true
 	return v
 }
