@@ -9,9 +9,10 @@ import (
 )
 
 type Model struct {
-	width          int
-	height         int
-	currentTab     int
+	width             int
+	height            int
+	styles            styles
+	currentTab        int
 	ownRepositoryList list.Model
 }
 
@@ -32,14 +33,15 @@ func New() Model {
 	list := list.New(items, list.NewDefaultDelegate(), 0, 0)
 	list.SetShowTitle(false)
 	return Model{
-		currentTab:     0,
+		currentTab: 0,
+		styles: defaultStyles(),
 		ownRepositoryList: list,
 	}
 }
 
-func (m* Model) Init() tea.Cmd { return nil }
+func (m *Model) Init() tea.Cmd { return nil }
 
-func (m* Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
@@ -63,7 +65,7 @@ func (m* Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, cmd
 }
 
-func (m* Model) View() tea.View {
+func (m *Model) View() tea.View {
 	var tabContent string
 	if m.currentTab == 0 {
 		tabContent = m.ownRepositoryList.View()
@@ -72,7 +74,7 @@ func (m* Model) View() tea.View {
 	}
 	v := tea.NewView(
 		lipgloss.JoinVertical(lipgloss.Top,
-			ViewHeader(m.width, m.currentTab),
+			ViewHeader(m.width, m.currentTab, m.styles),
 			tabContent,
 		),
 	)

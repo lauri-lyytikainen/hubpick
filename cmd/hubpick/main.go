@@ -6,7 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/lauri-lyytikainen/hubpick/internal/logging"
-	"github.com/lauri-lyytikainen/hubpick/internal/ui"
+	"github.com/lauri-lyytikainen/hubpick/internal/tui"
 )
 
 func main() {

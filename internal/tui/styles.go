@@ -2,7 +2,6 @@ package ui
 
 import "charm.land/lipgloss/v2"
 
-// Palette, taken from the design canvas.
 var (
 	colAccent = lipgloss.Color("#7AA2F7") // logo, selection, matches
 	colText   = lipgloss.Color("#D4D8E2")
@@ -35,13 +34,15 @@ func defaultStyles() styles {
 		TabActive: lipgloss.NewStyle().
 			Foreground(colText).Bold(true).
 			Border(lipgloss.NormalBorder(), false, false, true, false).
-			BorderForeground(colAccent),
-		TabInactive: lipgloss.NewStyle().Foreground(colDim),
-		Rule:        lipgloss.NewStyle().Foreground(colRule),
-		Dim:         lipgloss.NewStyle().Foreground(colDim),
-		Selected:    lipgloss.NewStyle().Foreground(colAccent).Bold(true),
-		Star:        lipgloss.NewStyle().Foreground(colStar),
-		Local:       lipgloss.NewStyle().Foreground(colOK),
-		Error:       lipgloss.NewStyle().Foreground(colError),
+			BorderForeground(colAccent).
+			Padding(0, 1),
+		TabInactive: lipgloss.NewStyle().Foreground(colDim).
+			Padding(0, 1),
+		Rule:     lipgloss.NewStyle().Foreground(colRule),
+		Dim:      lipgloss.NewStyle().Foreground(colDim),
+		Selected: lipgloss.NewStyle().Foreground(colAccent).Bold(true),
+		Star:     lipgloss.NewStyle().Foreground(colStar),
+		Local:    lipgloss.NewStyle().Foreground(colOK),
+		Error:    lipgloss.NewStyle().Foreground(colError),
 	}
 }
