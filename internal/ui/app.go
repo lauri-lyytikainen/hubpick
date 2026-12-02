@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"log/slog"
+
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -10,7 +12,7 @@ type Model struct {
 	width          int
 	height         int
 	currentTab     int
-	repositoryList list.Model
+	ownRepositoryList list.Model
 }
 
 func New() Model {
@@ -31,20 +33,21 @@ func New() Model {
 	list.SetShowTitle(false)
 	return Model{
 		currentTab:     0,
-		repositoryList: list,
+		ownRepositoryList: list,
 	}
 }
 
-func (m Model) Init() tea.Cmd { return nil }
+func (m* Model) Init() tea.Cmd { return nil }
 
-func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+func (m* Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
-		m.repositoryList.SetWidth(m.width)
-		m.repositoryList.SetHeight(m.height - 4)
+		m.ownRepositoryList.SetWidth(m.width)
+		m.ownRepositoryList.SetHeight(m.height - 4)
 	case tea.KeyPressMsg:
+		slog.Debug("Keypress", "key", msg.String())
 		switch msg.String() {
 		case "q", "ctrl+c":
 			return m, tea.Quit
@@ -55,15 +58,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	var cmd tea.Cmd
 	if m.currentTab == 0 {
-		m.repositoryList, cmd = m.repositoryList.Update(msg)
+		m.ownRepositoryList, cmd = m.ownRepositoryList.Update(msg)
 	}
 	return m, cmd
 }
 
-func (m Model) View() tea.View {
+func (m* Model) View() tea.View {
 	var tabContent string
 	if m.currentTab == 0 {
-		tabContent = m.repositoryList.View()
+		tabContent = m.ownRepositoryList.View()
 	} else {
 		tabContent = "Starred page"
 	}
