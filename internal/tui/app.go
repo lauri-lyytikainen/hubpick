@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"time"
 
-	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/lauri-lyytikainen/hubpick/internal/github"
@@ -16,7 +15,7 @@ type Model struct {
 	height int
 	client *github.Client
 	styles styles
-	tabs   Tabs
+	tabs   *Tabs
 }
 
 func fetchRepos(c *github.Client, t Tab) tea.Cmd {
@@ -45,20 +44,11 @@ func fetchRepos(c *github.Client, t Tab) tea.Cmd {
 }
 
 func New(client *github.Client) Model {
-
-	ownList := list.New(nil, list.NewDefaultDelegate(), 0, 0)
-	ownList.SetShowTitle(false)
-
-	starredList := list.New(nil, list.NewDefaultDelegate(), 0, 0)
-	starredList.SetShowTitle(false)
+	styles := defaultStyles()
 
 	return Model{
-		tabs: Tabs{
-			CurrentTab:  OwnReposTab,
-			OwnList:     ownList,
-			StarredList: starredList,
-		},
-		styles: defaultStyles(),
+		tabs:   DefaultTabs(styles),
+		styles: styles,
 		client: client,
 	}
 }
@@ -67,10 +57,15 @@ func (m *Model) Init() tea.Cmd {
 	return tea.Batch(
 		fetchRepos(m.client, OwnReposTab),
 		fetchRepos(m.client, StarredReposTab),
+		m.tabs.Init(),
 	)
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	var cmds []tea.Cmd
+	var cmd tea.Cmd
+
+	// Message Handling ---
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
@@ -81,7 +76,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		slog.Debug("Keypress", "key", msg.String())
 		switch msg.String() {
 		case "q", "ctrl+c":
-			return m, tea.Quit
+			cmds = append(cmds, tea.Quit)
 		case "tab":
 			m.tabs.CurrentTab = (m.tabs.CurrentTab + 1) % 2
 		}
@@ -91,30 +86,25 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch msg.tab {
 		case OwnReposTab:
 			m.tabs.OwnList.SetItems(github.ReposToItems(msg.repos))
+			m.tabs.OwnListLoading = false
 		}
 
 	case errMsg:
 		slog.Error("Error while fetching repos", "tab", msg.tab, "error", msg.err)
 	}
 
-	var cmd tea.Cmd
-	if m.tabs.CurrentTab == OwnReposTab {
-		m.tabs.OwnList, cmd = m.tabs.OwnList.Update(msg)
-	}
-	return m, cmd
+	// Update ---
+	m.tabs, cmd = m.tabs.Update(msg)
+	cmds = append(cmds, cmd)
+
+	return m, tea.Batch(cmds...)
 }
 
 func (m *Model) View() tea.View {
-	var tabContent string
-	if m.tabs.CurrentTab == OwnReposTab {
-		tabContent = m.tabs.OwnList.View()
-	} else {
-		tabContent = m.tabs.StarredList.View()
-	}
 	v := tea.NewView(
 		lipgloss.JoinVertical(lipgloss.Top,
 			ViewHeader(m.width, m.tabs.CurrentTab, m.styles),
-			tabContent,
+			m.tabs.View(),
 		),
 	)
 	v.AltScreen = true

@@ -1,6 +1,8 @@
 package tui
 
-import "charm.land/lipgloss/v2"
+import (
+	"charm.land/lipgloss/v2"
+)
 
 var (
 	colAccent = lipgloss.Color("#7AA2F7") // logo, selection, matches
@@ -24,6 +26,7 @@ type styles struct {
 	Star        lipgloss.Style
 	Local       lipgloss.Style
 	Error       lipgloss.Style
+	Spinner     lipgloss.Style
 }
 
 func defaultStyles() styles {
@@ -44,5 +47,6 @@ func defaultStyles() styles {
 		Star:     lipgloss.NewStyle().Foreground(colStar),
 		Local:    lipgloss.NewStyle().Foreground(colOK),
 		Error:    lipgloss.NewStyle().Foreground(colError),
+		Spinner: lipgloss.NewStyle().Foreground(colAccent),
 	}
 }
