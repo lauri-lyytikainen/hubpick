@@ -11,20 +11,12 @@ import (
 	"github.com/lauri-lyytikainen/hubpick/internal/github"
 )
 
-type Tab int
-
-const (
-	OwnReposTab Tab = iota
-	StarredReposTab
-)
-
 type Model struct {
-	width             int
-	height            int
-	client            *github.Client
-	styles            styles
-	currentTab        Tab
-	ownRepositoryList list.Model
+	width  int
+	height int
+	client *github.Client
+	styles styles
+	tabs   Tabs
 }
 
 func fetchRepos(c *github.Client, t Tab) tea.Cmd {
@@ -54,21 +46,27 @@ func fetchRepos(c *github.Client, t Tab) tea.Cmd {
 
 func New(client *github.Client) Model {
 
-	list := list.New(nil, list.NewDefaultDelegate(), 0, 0)
-	list.SetShowTitle(false)
+	ownList := list.New(nil, list.NewDefaultDelegate(), 0, 0)
+	ownList.SetShowTitle(false)
+
+	starredList := list.New(nil, list.NewDefaultDelegate(), 0, 0)
+	starredList.SetShowTitle(false)
 
 	return Model{
-		currentTab:        0,
-		styles:            defaultStyles(),
-		ownRepositoryList: list,
-		client:            client,
+		tabs: Tabs{
+			CurrentTab:  OwnReposTab,
+			OwnList:     ownList,
+			StarredList: starredList,
+		},
+		styles: defaultStyles(),
+		client: client,
 	}
 }
 
 func (m *Model) Init() tea.Cmd {
 	return tea.Batch(
 		fetchRepos(m.client, OwnReposTab),
-		//TODO: fetchRepos(m.client, StarredReposTab),
+		fetchRepos(m.client, StarredReposTab),
 	)
 }
 
@@ -77,45 +75,45 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
-		m.ownRepositoryList.SetWidth(m.width)
-		m.ownRepositoryList.SetHeight(m.height - 4)
+		m.tabs.SetWidth(m.width)
+		m.tabs.SetHeight(m.height - 4)
 	case tea.KeyPressMsg:
 		slog.Debug("Keypress", "key", msg.String())
 		switch msg.String() {
 		case "q", "ctrl+c":
 			return m, tea.Quit
 		case "tab":
-			m.currentTab = (m.currentTab + 1) % 2
+			m.tabs.CurrentTab = (m.tabs.CurrentTab + 1) % 2
 		}
 
 	case reposLoadedMsg:
-		slog.Debug("Repos Loaded", "tab", msg.tab, "len", len(msg.repos),)
+		slog.Debug("Repos Loaded", "tab", msg.tab, "len", len(msg.repos))
 		switch msg.tab {
 		case OwnReposTab:
-			m.ownRepositoryList.SetItems(github.ReposToItems(msg.repos))
+			m.tabs.OwnList.SetItems(github.ReposToItems(msg.repos))
 		}
 
 	case errMsg:
-		slog.Error("Error while fetching repos", "tab", msg.tab, "error", msg.err,)
+		slog.Error("Error while fetching repos", "tab", msg.tab, "error", msg.err)
 	}
 
 	var cmd tea.Cmd
-	if m.currentTab == 0 {
-		m.ownRepositoryList, cmd = m.ownRepositoryList.Update(msg)
+	if m.tabs.CurrentTab == OwnReposTab {
+		m.tabs.OwnList, cmd = m.tabs.OwnList.Update(msg)
 	}
 	return m, cmd
 }
 
 func (m *Model) View() tea.View {
 	var tabContent string
-	if m.currentTab == 0 {
-		tabContent = m.ownRepositoryList.View()
+	if m.tabs.CurrentTab == OwnReposTab {
+		tabContent = m.tabs.OwnList.View()
 	} else {
-		tabContent = "Starred page"
+		tabContent = m.tabs.StarredList.View()
 	}
 	v := tea.NewView(
 		lipgloss.JoinVertical(lipgloss.Top,
-			ViewHeader(m.width, m.currentTab, m.styles),
+			ViewHeader(m.width, m.tabs.CurrentTab, m.styles),
 			tabContent,
 		),
 	)
