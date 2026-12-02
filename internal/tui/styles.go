@@ -7,7 +7,7 @@ var (
 	colText   = lipgloss.Color("#D4D8E2")
 	colDim    = lipgloss.Color("#8A92A6") // descriptions, hints
 	colStar   = lipgloss.Color("#E5B567") // stars, "private"
-	colOK     = lipgloss.Color("#9ECE6A") // ✓ local, success
+	colOK     = lipgloss.Color("#9ECE6A") // local, success
 	colError  = lipgloss.Color("#F08C8C")
 	colSelBg  = lipgloss.Color("#1A1F2C") // selected row
 	colRule   = lipgloss.Color("#262B38") // separators

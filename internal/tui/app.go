@@ -32,9 +32,10 @@ func New() Model {
 
 	list := list.New(items, list.NewDefaultDelegate(), 0, 0)
 	list.SetShowTitle(false)
+
 	return Model{
-		currentTab: 0,
-		styles: defaultStyles(),
+		currentTab:        0,
+		styles:            defaultStyles(),
 		ownRepositoryList: list,
 	}
 }
