@@ -1,46 +1,76 @@
-package ui
+package tui
 
 import (
+	"context"
 	"log/slog"
+	"time"
 
 	"charm.land/bubbles/v2/list"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/lauri-lyytikainen/hubpick/internal/github"
+)
+
+type Tab int
+
+const (
+	OwnReposTab Tab = iota
+	StarredReposTab
 )
 
 type Model struct {
 	width             int
 	height            int
+	client            *github.Client
 	styles            styles
-	currentTab        int
+	currentTab        Tab
 	ownRepositoryList list.Model
 }
 
-func New() Model {
-	items := []list.Item{
-		Repository{
-			name: "test repo 1",
-			link: "test link 1",
-			desc: "test desc 1",
-		},
-		Repository{
-			name: "test repo 2",
-			link: "test link 2",
-			desc: "test desc 2",
-		},
-	}
+func fetchRepos(c *github.Client, t Tab) tea.Cmd {
+	return func() tea.Msg {
+		slog.Info("Fetching repos", "tab", t)
 
-	list := list.New(items, list.NewDefaultDelegate(), 0, 0)
+		ctx, cancel := context.WithTimeout(
+			context.Background(),
+			15*time.Second,
+		)
+		defer cancel()
+
+		var repos []github.Repository
+		var err error
+		switch t {
+		case OwnReposTab:
+			repos, err = c.ListOwnRepos(ctx)
+		case StarredReposTab:
+			// TODO add the starred repos here
+		}
+		if err != nil {
+			return errMsg{tab: t, err: err}
+		}
+		return reposLoadedMsg{tab: t, repos: repos}
+	}
+}
+
+func New(client *github.Client) Model {
+
+	list := list.New(nil, list.NewDefaultDelegate(), 0, 0)
 	list.SetShowTitle(false)
 
 	return Model{
 		currentTab:        0,
 		styles:            defaultStyles(),
 		ownRepositoryList: list,
+		client:            client,
 	}
 }
 
-func (m *Model) Init() tea.Cmd { return nil }
+func (m *Model) Init() tea.Cmd {
+	return tea.Batch(
+		fetchRepos(m.client, OwnReposTab),
+		//TODO: fetchRepos(m.client, StarredReposTab),
+	)
+}
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
@@ -57,6 +87,16 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "tab":
 			m.currentTab = (m.currentTab + 1) % 2
 		}
+
+	case reposLoadedMsg:
+		slog.Debug("Repos Loaded", "tab", msg.tab, "len", len(msg.repos),)
+		switch msg.tab {
+		case OwnReposTab:
+			m.ownRepositoryList.SetItems(github.ReposToItems(msg.repos))
+		}
+
+	case errMsg:
+		slog.Error("Error while fetching repos", "tab", msg.tab, "error", msg.err,)
 	}
 
 	var cmd tea.Cmd

@@ -1,12 +1,12 @@
-package ui
+package tui
 
 import lg "charm.land/lipgloss/v2"
 
-func ViewHeader(width int, currentTab int, styles styles) string {
+func ViewHeader(width int, currentTab Tab, styles styles) string {
 
 	var repoTab string
 	var starredTab string
-	if currentTab == 0 {
+	if currentTab == OwnReposTab {
 		repoTab = styles.TabActive.Render("1 My repos")
 		starredTab = styles.TabInactive.Render("2 Starred")
 	} else {
